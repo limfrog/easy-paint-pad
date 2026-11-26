@@ -721,7 +721,7 @@ input[type=range].qslider::-webkit-slider-thumb{-webkit-appearance:none;width:14
       <img src="./icon-128.png" width="80" height="80" style="border-radius:20px;box-shadow:0 4px 16px rgba(0,0,0,.2)" onerror="this.style.display='none'">
       <div>
         <div style="font-size:20px;font-weight:700;color:var(--text)">Easy Paint Pad</div>
-        <div style="font-size:12px;color:var(--muted);margin-top:4px">버전 2.1.25 · HTML5 Canvas 기반</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">버전 2.1.26 · HTML5 Canvas 기반</div>
       </div>
       <div style="font-size:12px;color:var(--muted);line-height:1.8;text-align:left;background:var(--ribbon);border-radius:8px;padding:12px 16px;width:100%;box-sizing:border-box">
         브라우저에서 바로 사용하는 그림판 앱입니다.<br>
@@ -744,14 +744,14 @@ input[type=range].qslider::-webkit-slider-thumb{-webkit-appearance:none;width:14
 <!-- 사용설명서 모달 -->
 <div class="modal-overlay hidden" id="guideModal">
   <div class="modal" style="width:760px;max-width:96vw">
-    <div class="modal-head">📖 Easy Paint Pad 2.1.25 사용설명서
+    <div class="modal-head">📖 Easy Paint Pad 2.1.26 사용설명서
       <button class="modal-xbtn" onclick="document.getElementById('guideModal').classList.add('hidden')">✕</button>
     </div>
     <div class="modal-body" style="padding:0;max-height:74vh;overflow-y:auto;gap:0">
       <div style="padding:16px 20px;font-size:12px;line-height:1.85;color:var(--text)">
 
         <div style="padding:10px 12px;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;background:var(--ribbon);font-size:11px;color:var(--muted)">
-          <b style="color:var(--text)">Easy Paint Pad 2.1.25</b>은 그림 편집과 악보 보조 작업을 위한 브라우저 기반 편집기입니다.<br>
+          <b style="color:var(--text)">Easy Paint Pad 2.1.26</b>은 그림 편집과 악보 보조 작업을 위한 브라우저 기반 편집기입니다.<br>
           이미지·텍스트·도형·오선을 객체로 배치하고, 레이어별로 관리한 뒤 EPP 프로젝트나 이미지/PDF로 저장할 수 있습니다.
         </div>
 
@@ -929,9 +929,9 @@ input[type=range].qslider::-webkit-slider-thumb{-webkit-appearance:none;width:14
   <div class="rs"><div class="rs-body">
     <button class="ib" data-tip="새 파일" data-key="Ctrl+N" onclick="newFile()"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="1" width="12" height="17" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><polyline points="11,1 11,7 17,7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>새 파일</button>
     <button class="ib" data-tip="최근 작업 파일" onclick="openRecentFiles()"><svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><polyline points="11,6 11,11 15,13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>최근 파일</button>
-    <button class="ib" data-tip="열기 (이미지/EPP)" data-key="Ctrl+O" onclick="document.getElementById('openInput').click()"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M2 6a1 1 0 011-1h5l2 2h8a1 1 0 011 1v9a1 1 0 01-1 1H3a1 1 0 01-1-1V6z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>열기</button>
+    <button class="ib" data-tip="열기 (이미지/EPP)" data-key="Ctrl+O" onclick="openFileWithPicker()"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M2 6a1 1 0 011-1h5l2 2h8a1 1 0 011 1v9a1 1 0 01-1 1H3a1 1 0 01-1-1V6z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>열기</button>
     <button class="ib" data-tip="EPP 프로젝트 저장" data-key="Ctrl+S" onclick="saveEPPWithPicker()"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M4 3h11l4 4v12a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1z" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="7" y="3" width="8" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="5" y="12" width="12" height="6" rx=".5" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="11" y="16.5" text-anchor="middle" font-size="5" fill="currentColor" font-weight="bold">EPP</text></svg>EPP저장</button>
-    <button class="ib" data-tip="PNG 이미지로 저장" onclick="saveFile()"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="2" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6" y="2" width="9" height="6" rx=".5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="12" width="12" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>PNG저장</button>
+    <button class="ib" data-tip="PNG 이미지로 저장" onclick="saveImageWithPicker()"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="2" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6" y="2" width="9" height="6" rx=".5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="12" width="12" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>PNG저장</button>
     <button class="ib" data-tip="다른이름으로 저장" data-key="Ctrl+Shift+S" onclick="openSaveAs()"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="2" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6" y="2" width="9" height="6" rx=".5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="12" width="12" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="6" r="4.5" fill="var(--accent)"/><text x="17" y="9" text-anchor="middle" font-size="6" fill="#fff" font-weight="bold">A</text></svg>다른이름</button>
     <button class="ib" data-tip="인쇄" data-key="Ctrl+P" onclick="printCanvas()"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="4" y="7" width="14" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 7V3h10v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="6" y="12" width="10" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="10" r="1" fill="currentColor"/></svg>인쇄</button>
     <button class="ib" data-tip="PDF로 저장 (A4)" onclick="savePDF()"><svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="2" width="16" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 7h8M7 10h8M7 13h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><text x="15" y="17" text-anchor="middle" font-size="5.5" fill="currentColor" font-weight="bold">PDF</text></svg>PDF저장</button>
@@ -5257,7 +5257,7 @@ async function executeSaveAs(){
   const fileName=`${n}.${ext}`;
   // 모바일에서는 모달을 먼저 닫고 같은 클릭 이벤트 안에서 즉시 시스템 공유/저장 시트를 호출
   closeSaveAs();
-  const ok=await exportCanvasImage(fileName,mime,q);
+  const ok=await saveImageWithPicker(fileName,mime,q);
   if(!ok) return;
   // EPP 프로젝트가 없을 때만 이미지 이름을 현재 작업 이름으로 사용한다.
   // 프로젝트가 있으면 이후 PNG/PDF도 계속 EPP 파일명을 기준으로 한다.
@@ -5301,7 +5301,7 @@ document.addEventListener('keydown',e=>{
     if(key==='s'){e.preventDefault();e.shiftKey?openSaveAs():saveEPPWithPicker();}
     if(key==='n'){e.preventDefault();newFile();}
     if(key==='p'){e.preventDefault();printCanvas();}
-    if(key==='o'){e.preventDefault();document.getElementById('openInput').click();}
+    if(key==='o'){e.preventDefault();openFileWithPicker();}
     if(key==='c'){
       e.preventDefault();
       if(tool==='marque'&&(marqueRect||marqueSnap||marqueDrawing)){
@@ -5516,14 +5516,14 @@ function hideSaveConfirm(){
 async function scSaveImg(){
   const cb=_scCallback;
   hideSaveConfirm();
-  const ok=await saveFile();
+  const ok=await saveImageWithPicker();
   if(ok) cb&&cb();
 }
-function scSaveEPP(){
+async function scSaveEPP(){
   const cb=_scCallback;
   hideSaveConfirm();
-  saveEPP();
-  setTimeout(()=>{cb&&cb();},100);
+  const ok=await saveEPPWithPicker();
+  if(ok) cb&&cb();
 }
 
 // ════════════ 종료 시 저장 확인 ════════════
@@ -5950,7 +5950,7 @@ function documentizeImageData(srcData, level){
 // ════════════ 최근 작업 파일 (File System Access API) ════════════
 // 파일 핸들 자체를 IndexedDB에 저장 → 경로 문자열이 아닌 핸들로 같은 파일에 재접근
 // Safari 등 미지원 브라우저는 이 기능 전체가 비활성화되고 기존 다운로드 방식만 동작
-const FS_SUPPORTED = ('showSaveFilePicker' in window) && ('showOpenFilePicker' in window);
+const FS_SUPPORTED = typeof window.showSaveFilePicker==='function' && typeof window.showOpenFilePicker==='function';
 const RECENT_MAX=10;
 let _recentDB=null;
 
@@ -6026,7 +6026,7 @@ async function clearAllRecentFiles(){
 // ── 파일로 저장 (File System Access API 사용, 핸들을 최근 목록에 기록)
 async function saveEPPWithPicker(){
   if(marqueKeyboardMove||marqueKeyboardCommitPromise)await settleKeyboardMarque();
-  if(!FS_SUPPORTED){ saveEPP(); return; } // 폴백: 기존 다운로드 방식
+  if(!FS_SUPPORTED){ saveEPP(); return true; } // 폴백: 기존 다운로드 방식
   try{
     const suggestedName=exportBaseName('untitled')+'.epp';
     const handle=await window.showSaveFilePicker({
@@ -6047,21 +6047,30 @@ async function saveEPPWithPicker(){
       name:handle.name, type:'epp', handle,
       savedAt:Date.now(), w:CW, h:CH
     });
+    return true;
   }catch(err){
     if(err.name!=='AbortError') console.warn('저장 실패:',err);
+    return false;
   }
 }
 
-async function saveImageWithPicker(){
+async function saveImageWithPicker(fileName,mime='image/png',quality=1){
   if(marqueKeyboardMove||marqueKeyboardCommitPromise)await settleKeyboardMarque();
-  if(!FS_SUPPORTED){ saveFile(); return; } // 폴백
+  fileName=fileName||exportBaseName()+'.png';
+  if(!FS_SUPPORTED){
+    const ok=await exportCanvasImage(fileName,mime,quality);
+    if(ok)markSaved();
+    return ok;
+  } // 폴백: 기존 다운로드/공유 방식
   try{
-    const suggestedName=exportBaseName()+'.png';
+    const suggestedName=fileName;
+    const ext=fileName.split('.').pop().toLowerCase();
+    const description=mime==='image/png'?'PNG 이미지':mime==='image/jpeg'?'JPEG 이미지':'WebP 이미지';
     const handle=await window.showSaveFilePicker({
       suggestedName,
-      types:[{description:'PNG 이미지',accept:{'image/png':['.png']}}]
+      types:[{description,accept:{[mime]:['.'+ext]}}]
     });
-    const blob=await new Promise(resolve=>flatten().toBlob(resolve,'image/png'));
+    const blob=await new Promise(resolve=>flatten().toBlob(resolve,mime,quality));
     const writable=await handle.createWritable();
     await writable.write(blob);
     await writable.close();
@@ -6072,8 +6081,44 @@ async function saveImageWithPicker(){
       name:handle.name, type:'image', handle,
       savedAt:Date.now(), w:CW, h:CH
     });
+    return true;
   }catch(err){
     if(err.name!=='AbortError') console.warn('저장 실패:',err);
+    return false;
+  }
+}
+
+// 파일 열기: File System Access API 지원 시 핸들을 최근 목록에 저장한다.
+async function openFileWithPicker(){
+  if(!FS_SUPPORTED){ document.getElementById('openInput').click(); return; }
+  try{
+    const [handle]=await window.showOpenFilePicker({
+      multiple:false,
+      types:[{description:'Easy Paint Pad 프로젝트 및 이미지',accept:{
+        'application/json':['.epp'],
+        'image/png':['.png'],
+        'image/jpeg':['.jpg','.jpeg'],
+        'image/gif':['.gif'],
+        'image/webp':['.webp'],
+        'image/bmp':['.bmp'],
+        'image/svg+xml':['.svg']
+      }}]
+    });
+    if(!handle)return;
+    const file=await handle.getFile();
+    const isEPP=file.name.toLowerCase().endsWith('.epp');
+    const doOpen=()=>{
+      if(isEPP)loadEPP(file); else loadImageFile(file);
+      saveRecentFile({
+        id:(isEPP?'epp-':'img-')+Date.now()+'-'+Math.random().toString(36).slice(2),
+        name:handle.name,type:isEPP?'epp':'image',handle,
+        savedAt:Date.now(),w:CW,h:CH
+      });
+    };
+    if(isDirty)showSaveConfirm('현재 작업이 저장되지 않았습니다.',doOpen);
+    else doOpen();
+  }catch(err){
+    if(err.name!=='AbortError') console.warn('파일 열기 실패:',err);
   }
 }
 

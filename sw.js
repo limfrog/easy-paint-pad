@@ -1,4 +1,4 @@
-const CACHE_NAME = 'easy-paint-pad-v92';
+const CACHE_NAME = 'easy-paint-pad-v93';
 const ASSETS = [
   './',
   './index.html',
