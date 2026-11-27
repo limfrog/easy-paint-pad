@@ -721,7 +721,7 @@ input[type=range].qslider::-webkit-slider-thumb{-webkit-appearance:none;width:14
       <img src="./icon-128.png" width="80" height="80" style="border-radius:20px;box-shadow:0 4px 16px rgba(0,0,0,.2)" onerror="this.style.display='none'">
       <div>
         <div style="font-size:20px;font-weight:700;color:var(--text)">Easy Paint Pad</div>
-        <div style="font-size:12px;color:var(--muted);margin-top:4px">버전 2.1.26 · HTML5 Canvas 기반</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">버전 2.1.27 · HTML5 Canvas 기반</div>
       </div>
       <div style="font-size:12px;color:var(--muted);line-height:1.8;text-align:left;background:var(--ribbon);border-radius:8px;padding:12px 16px;width:100%;box-sizing:border-box">
         브라우저에서 바로 사용하는 그림판 앱입니다.<br>
@@ -744,14 +744,14 @@ input[type=range].qslider::-webkit-slider-thumb{-webkit-appearance:none;width:14
 <!-- 사용설명서 모달 -->
 <div class="modal-overlay hidden" id="guideModal">
   <div class="modal" style="width:760px;max-width:96vw">
-    <div class="modal-head">📖 Easy Paint Pad 2.1.26 사용설명서
+    <div class="modal-head">📖 Easy Paint Pad 2.1.27 사용설명서
       <button class="modal-xbtn" onclick="document.getElementById('guideModal').classList.add('hidden')">✕</button>
     </div>
     <div class="modal-body" style="padding:0;max-height:74vh;overflow-y:auto;gap:0">
       <div style="padding:16px 20px;font-size:12px;line-height:1.85;color:var(--text)">
 
         <div style="padding:10px 12px;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;background:var(--ribbon);font-size:11px;color:var(--muted)">
-          <b style="color:var(--text)">Easy Paint Pad 2.1.26</b>은 그림 편집과 악보 보조 작업을 위한 브라우저 기반 편집기입니다.<br>
+          <b style="color:var(--text)">Easy Paint Pad 2.1.27</b>은 그림 편집과 악보 보조 작업을 위한 브라우저 기반 편집기입니다.<br>
           이미지·텍스트·도형·오선을 객체로 배치하고, 레이어별로 관리한 뒤 EPP 프로젝트나 이미지/PDF로 저장할 수 있습니다.
         </div>
 
@@ -5086,6 +5086,7 @@ async function exportCanvasImage(fileName,mime='image/png',quality=0.92){
   const canvas=flatten();
   const dataUrl=mime==='image/png'?canvas.toDataURL('image/png'):canvas.toDataURL(mime,quality);
   const blob=dataUrlToBlob(dataUrl);
+  const recent={name:fileName,type:'image',blob,w:canvas.width,h:canvas.height};
   let file=null;
   try{ file=new File([blob],fileName,{type:mime,lastModified:Date.now()}); }catch(_){}
 
@@ -5096,6 +5097,7 @@ async function exportCanvasImage(fileName,mime='image/png',quality=0.92){
     if(canShare){
       try{
         await navigator.share(shareData);
+        await saveRecentFile(recent);
         return true;
       }catch(err){
         // 사용자가 직접 닫은 경우에는 다운로드를 다시 띄우지 않는다.
@@ -5115,25 +5117,22 @@ async function exportCanvasImage(fileName,mime='image/png',quality=0.92){
   a.click();
   // 일부 모바일 브라우저는 클릭 직후 URL을 해제하면 저장 창이 닫힐 수 있으므로 충분히 늦게 정리
   setTimeout(()=>{ try{URL.revokeObjectURL(url);}catch(_){} a.remove(); },60000);
+  await saveRecentFile(recent);
   return true;
 }
-async function saveFile(){
-  const n=exportBaseName();
-  const ok=await exportCanvasImage(n+'.png','image/png',1);
-  if(ok) markSaved();
-  return ok;
-}
 // ── 새 파일로 열기
-function loadImageFile(file){
-  clearMarqueForDocument();
+function loadImageFile(file,onLoaded){
   if(!file||!file.type.startsWith('image/')) return;
-  projectFileName=null;
-  curFile=file.name;
-  document.getElementById('titleText').textContent=file.name+' - Easy Paint Pad';
   const rd=new FileReader();
+  rd.onerror=()=>alert('이미지 파일을 읽을 수 없습니다.');
   rd.onload=ev=>{
     const img=new Image();
+    img.onerror=()=>alert('이미지 파일을 읽을 수 없습니다.');
     img.onload=()=>{
+      clearMarqueForDocument();
+      projectFileName=null;
+      curFile=file.name;
+      document.getElementById('titleText').textContent=file.name+' - Easy Paint Pad';
       setCS(img.width,img.height);
       document.getElementById('canvasW').value=img.width;
       document.getElementById('canvasH').value=img.height;
@@ -5143,6 +5142,7 @@ function loadImageFile(file){
       objs.push({id:mkId(),type:'image',img,x:0,y:0,w:img.width,h:img.height,alpha:1,isBackground:true,layerId:activeLayerId});
       saveH();setZoom(1);
       isDirty=false; // saveH가 dirty로 만들었으므로 다시 리셋
+      onLoaded?.(img.width,img.height);
     };
     img.src=ev.target.result;
   };
@@ -5175,16 +5175,7 @@ function addImageAsObject(file, dropX, dropY){
   rd.readAsDataURL(file);
 }
 
-document.getElementById('fileInput').addEventListener('change',e=>{
-  const file=e.target.files[0];
-  if(!file){e.target.value='';return;}
-  if(isDirty){
-    showSaveConfirm('현재 작업이 저장되지 않았습니다.', ()=>loadImageFile(file));
-  } else {
-    loadImageFile(file);
-  }
-  e.target.value='';
-});
+document.getElementById('fileInput').addEventListener('change',openFileFromInput);
 
 // ── 드래그앤드롭
 const canvasArea=document.getElementById('canvasArea');
@@ -5212,17 +5203,8 @@ canvasArea.addEventListener('drop',e=>{
   dropOverlay.classList.remove('active');
   const file=e.dataTransfer.files[0];
   if(!file) return;
-  // EPP 파일: 저장 확인 후 열기
-  if(file.name.toLowerCase().endsWith('.epp')){
-    const doOpen=()=>loadEPP(file);
-    if(isDirty) showSaveConfirm('현재 작업이 저장되지 않았습니다.', doOpen);
-    else doOpen();
-    return;
-  }
-  // 이미지 파일
-  if(e.shiftKey || objs.length===0){
-    // Shift+드롭 or 빈 캔버스 → 새 파일로 열기
-    loadImageFile(file);
+  if(file.name.toLowerCase().endsWith('.epp')||e.shiftKey||objs.length===0){
+    openDocumentFile(file);
   } else {
     // 일반 드롭 → 현재 위치에 객체로 삽입
     const wrapper=document.getElementById('canvasWrapper');
@@ -5257,12 +5239,12 @@ async function executeSaveAs(){
   const fileName=`${n}.${ext}`;
   // 모바일에서는 모달을 먼저 닫고 같은 클릭 이벤트 안에서 즉시 시스템 공유/저장 시트를 호출
   closeSaveAs();
-  const ok=await saveImageWithPicker(fileName,mime,q);
-  if(!ok) return;
+  const savedName=await saveImageWithPicker(fileName,mime,q);
+  if(!savedName) return;
   // EPP 프로젝트가 없을 때만 이미지 이름을 현재 작업 이름으로 사용한다.
   // 프로젝트가 있으면 이후 PNG/PDF도 계속 EPP 파일명을 기준으로 한다.
   if(!projectFileName){
-    curFile=fileName;
+    curFile=savedName;
     document.getElementById('titleText').textContent=curFile+' - Easy Paint Pad';
   }
   markSaved();
@@ -5625,22 +5607,15 @@ async function savePDF(){
   }
 }
 // ════════════ EPP 프로젝트 저장/열기 ════════════
-async function saveEPP(){
-  if(marqueKeyboardMove||marqueKeyboardCommitPromise)await settleKeyboardMarque();
-  const eppName=exportBaseName('untitled')+'.epp';
-  const json=buildEPPJson(eppName);
-  const blob=new Blob([json],{type:'application/json'});
+function downloadEPP(eppName,blob){
   const a=document.createElement('a');
   a.download=eppName;
   a.href=URL.createObjectURL(blob);
   a.click();
   URL.revokeObjectURL(a.href);
-  setProjectFileName(eppName);
-  markSaved();
 }
 
-function loadEPP(file){
-  clearMarqueForDocument();
+function loadEPP(file,onLoaded){
   if(!file) return;
   // 이전 버전에서 저장된 EPP는 isBackground 플래그가 없으므로,
   // 명시적인 true/false 표시가 없는 구형 문서만 첫 이미지를 배경으로 간주한다.
@@ -5650,10 +5625,12 @@ function loadEPP(file){
     if(firstImg) firstImg.isBackground=true;
   }
   const rd=new FileReader();
+  rd.onerror=()=>alert('EPP 파일을 읽을 수 없습니다.');
   rd.onload=ev=>{
     try{
       const project=JSON.parse(ev.target.result);
-      if(!project.version||!project.objs) throw new Error('invalid EPP');
+      if(!project.version||!Array.isArray(project.objs)) throw new Error('invalid EPP');
+      clearMarqueForDocument();
       if(Array.isArray(project.layers)&&project.layers.length){layers=project.layers.map(l=>({...l}));activeLayerId=project.activeLayerId||layers[layers.length-1].id;layerSeq=project.layerSeq||layers.length;}
       else resetLayers();
 
@@ -5667,9 +5644,8 @@ function loadEPP(file){
       // 객체 복원 (image 타입은 _src→img 재생성)
       const loadedObjs=project.objs;
       selId=null;clearSel();
-      let pending=loadedObjs.filter(o=>o.type==='image'&&o._src).length;
 
-      if(pending===0){
+      function finishLoad(){
         objs=loadedObjs;
         ensureLayerState();ensureBackgroundFlag(objs);
         resyncOidSeq(); // id 충돌 방지: 로드된 객체의 최대 id 이상으로 시퀀스 재설정
@@ -5679,45 +5655,28 @@ function loadEPP(file){
         const t=document.getElementById('titleText');
         if(t) t.textContent=t.textContent.replace(/^● /,'');
         renderAll();refreshList();
-        return;
+        onLoaded?.(nW,nH);
       }
 
-      // image 객체 비동기 로딩
-      let done=0;
-      loadedObjs.forEach(o=>{
-        if(o.type==='image'&&o._src){
-          const img=new Image();
-          img.onload=()=>{
-            o.img=img;
-            delete o._src;
-            done++;
-            if(done>=pending){
-              objs=loadedObjs;
-              ensureLayerState();ensureBackgroundFlag(objs);
-              resyncOidSeq();
-              undoSt=[];redoSt=[];isDirty=false;
-              setProjectFileName(file.name||project.meta?.title||'untitled.epp');
-              saveH();isDirty=false;
-              const t=document.getElementById('titleText');
-              if(t) t.textContent=t.textContent.replace(/^● /,'');
-              renderAll();refreshList();
-            }
-          };
-          img.onerror=()=>{
-            delete o._src;done++;
-            if(done>=pending){
-              objs=loadedObjs;
-              ensureLayerState();ensureBackgroundFlag(objs);
-              resyncOidSeq();
-              undoSt=[];redoSt=[];isDirty=false;
-              setProjectFileName(file.name||project.meta?.title||'untitled.epp');
-              saveH();isDirty=false;
-              renderAll();refreshList();
-            }
-          };
-          img.src=o._src;
-        }
-      });
+      const images=loadedObjs.filter(o=>o.type==='image'&&o._src);
+      let pending=images.length;
+      if(!pending){
+        finishLoad();
+        return;
+      }
+      for(const o of images){
+        const img=new Image();
+        const finishImage=()=>{
+          delete o._src;
+          if(--pending===0) finishLoad();
+        };
+        img.onload=()=>{
+          o.img=img;
+          finishImage();
+        };
+        img.onerror=finishImage;
+        img.src=o._src;
+      }
     } catch(e){
       alert('EPP 파일을 읽을 수 없습니다: '+e.message);
     }
@@ -5725,18 +5684,7 @@ function loadEPP(file){
   rd.readAsText(file);
 }
 
-document.getElementById('openInput').addEventListener('change',e=>{
-  const file=e.target.files[0];
-  if(!file){e.target.value='';return;}
-  const isEPP=file.name.toLowerCase().endsWith('.epp');
-  const doOpen=()=>isEPP?loadEPP(file):loadImageFile(file);
-  if(isDirty){
-    showSaveConfirm('현재 작업이 저장되지 않았습니다.', doOpen);
-  } else {
-    doOpen();
-  }
-  e.target.value='';
-});
+document.getElementById('openInput').addEventListener('change',openFileFromInput);
 
 // ════════════ IMAGE RESIZE ════════════
 function openResize(){
@@ -5947,153 +5895,206 @@ function documentizeImageData(srcData, level){
   return out;
 }
 
-// ════════════ 최근 작업 파일 (File System Access API) ════════════
-// 파일 핸들 자체를 IndexedDB에 저장 → 경로 문자열이 아닌 핸들로 같은 파일에 재접근
-// Safari 등 미지원 브라우저는 이 기능 전체가 비활성화되고 기존 다운로드 방식만 동작
-const FS_SUPPORTED = typeof window.showSaveFilePicker==='function' && typeof window.showOpenFilePicker==='function';
+// ════════════ 최근 작업 파일 ════════════
+// 파일 핸들을 받을 수 없으면 브라우저에 파일 사본을 보관한다.
 const RECENT_MAX=10;
-let _recentDB=null;
+let recentDBPromise=null;
+let recentWriteFailed=false;
 
 function openRecentDB(){
+  if(!recentDBPromise){
+    recentDBPromise=new Promise((resolve,reject)=>{
+      const req=indexedDB.open('epp-recent-files-db',1);
+      req.onupgradeneeded=()=>{
+        req.result.createObjectStore('files',{keyPath:'id'});
+      };
+      req.onsuccess=()=>{
+        const db=req.result;
+        db.onversionchange=()=>{
+          db.close();
+          recentDBPromise=null;
+        };
+        resolve(db);
+      };
+      req.onerror=()=>reject(req.error);
+    }).catch(err=>{
+      recentDBPromise=null;
+      throw err;
+    });
+  }
+  return recentDBPromise;
+}
+
+async function getRecentFiles(){
+  const db=await openRecentDB();
   return new Promise((resolve,reject)=>{
-    if(_recentDB){resolve(_recentDB);return;}
-    const req=indexedDB.open('epp-recent-files-db',1);
-    req.onupgradeneeded=()=>{
-      const db=req.result;
-      if(!db.objectStoreNames.contains('files')){
-        db.createObjectStore('files',{keyPath:'id'});
-      }
-    };
-    req.onsuccess=()=>{_recentDB=req.result;resolve(_recentDB);};
+    const req=db.transaction('files','readonly').objectStore('files').getAll();
+    req.onsuccess=()=>resolve(req.result.sort((a,b)=>b.savedAt-a.savedAt));
     req.onerror=()=>reject(req.error);
   });
 }
 
-async function getRecentFiles(){
-  if(!FS_SUPPORTED) return [];
-  try{
-    const db=await openRecentDB();
-    return await new Promise((resolve,reject)=>{
-      const tx=db.transaction('files','readonly');
-      const store=tx.objectStore('files');
-      const req=store.getAll();
-      req.onsuccess=()=>{
-        const list=(req.result||[]).sort((a,b)=>b.savedAt-a.savedAt);
-        resolve(list);
-      };
-      req.onerror=()=>reject(req.error);
+async function writeRecentFiles(write){
+  const db=await openRecentDB();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('files','readwrite');
+    tx.oncomplete=()=>resolve();
+    tx.onabort=()=>reject(tx.error);
+    write(tx.objectStore('files'),err=>{
+      reject(err);
+      tx.abort();
     });
-  }catch(e){ return []; }
+  });
 }
 
-async function saveRecentFile(entry){
-  if(!FS_SUPPORTED) return;
+function putRecentFile(entry){
+  return writeRecentFiles((store,abort)=>{
+    const req=store.getAll();
+    req.onsuccess=()=>{
+      const matches=file=>file.id===entry.id||(file.name===entry.name&&file.type===entry.type);
+      if(req.result.some(file=>matches(file)&&file.savedAt>entry.savedAt)) return;
+      const others=req.result.filter(file=>!matches(file)).sort((a,b)=>b.savedAt-a.savedAt);
+      // 파일 사본 준비가 늦게 끝나도 실제 사용 시각을 기준으로 정렬한다.
+      const keep=new Set([...others,entry].sort((a,b)=>b.savedAt-a.savedAt).slice(0,RECENT_MAX).map(file=>file.id));
+      try{
+        if(keep.has(entry.id)) store.put(entry);
+        for(const file of req.result){
+          if(file.id!==entry.id&&(matches(file)||!keep.has(file.id))) store.delete(file.id);
+        }
+      }catch(err){
+        abort(err);
+      }
+    };
+  });
+}
+
+async function saveRecentFile(file,makeSnapshot){
+  const entry={id:Date.now()+'-'+Math.random().toString(36).slice(2),...file,savedAt:Date.now()};
   try{
-    const db=await openRecentDB();
-    // 같은 이름 항목 제거 후 추가 (최신으로 갱신)
-    const all=await getRecentFiles();
-    const filtered=all.filter(f=>f.name!==entry.name);
-    filtered.unshift(entry);
-    const trimmed=filtered.slice(0,RECENT_MAX);
-    const removed=filtered.slice(RECENT_MAX);
-
-    const tx=db.transaction('files','readwrite');
-    const store=tx.objectStore('files');
-    store.clear();
-    trimmed.forEach(f=>store.put(f));
-    return new Promise(resolve=>{ tx.oncomplete=()=>resolve(); });
-  }catch(e){ console.warn('최근 파일 저장 실패:',e); }
+    if(entry.handle){
+      try{
+        await putRecentFile(entry);
+      }catch(err){
+        if(err?.name!=='DataCloneError'||!makeSnapshot) throw err;
+        delete entry.handle;
+        entry.blob=await makeSnapshot();
+        await putRecentFile(entry);
+      }
+    }else{
+      if(!entry.blob) entry.blob=await makeSnapshot();
+      await putRecentFile(entry);
+    }
+    recentWriteFailed=false;
+  }catch(err){
+    recentWriteFailed=true;
+    console.warn('최근 파일 저장 실패:',err);
+  }
+  if(!document.getElementById('recentFilesModal').classList.contains('hidden')) renderRecentFilesList();
 }
 
-async function removeRecentFile(id){
-  if(!FS_SUPPORTED) return;
-  try{
-    const db=await openRecentDB();
-    const tx=db.transaction('files','readwrite');
-    tx.objectStore('files').delete(id);
-  }catch(e){}
+function pickerUnavailable(err){
+  return err.name==='SecurityError'||err.name==='NotSupportedError';
 }
 
-async function clearAllRecentFiles(){
-  if(!FS_SUPPORTED) return;
-  try{
-    const db=await openRecentDB();
-    const tx=db.transaction('files','readwrite');
-    tx.objectStore('files').clear();
-  }catch(e){}
-}
-
-// ── 파일로 저장 (File System Access API 사용, 핸들을 최근 목록에 기록)
 async function saveEPPWithPicker(){
   if(marqueKeyboardMove||marqueKeyboardCommitPromise)await settleKeyboardMarque();
-  if(!FS_SUPPORTED){ saveEPP(); return true; } // 폴백: 기존 다운로드 방식
+  const suggestedName=exportBaseName('untitled')+'.epp';
   try{
-    const suggestedName=exportBaseName('untitled')+'.epp';
-    const handle=await window.showSaveFilePicker({
-      suggestedName,
-      types:[{description:'Easy Paint Pad 프로젝트',accept:{'application/json':['.epp']}}]
-    });
-    const eppName=handle.name||suggestedName;
-    const json=buildEPPJson(eppName);
-    const writable=await handle.createWritable();
-    await writable.write(json);
-    await writable.close();
-
-    setProjectFileName(eppName);
+    let handle;
+    if(typeof window.showSaveFilePicker==='function'){
+      try{
+        handle=await window.showSaveFilePicker({
+          suggestedName,
+          types:[{description:'Easy Paint Pad 프로젝트',accept:{'application/json':['.epp']}}]
+        });
+      }catch(err){
+        if(!pickerUnavailable(err)) throw err;
+      }
+    }
+    const name=handle?.name||suggestedName;
+    const blob=new Blob([buildEPPJson(name)],{type:'application/json'});
+    const recent={name,type:'epp',w:CW,h:CH};
+    if(handle){
+      const writable=await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+    }else{
+      downloadEPP(name,blob);
+    }
+    setProjectFileName(name);
     markSaved();
-
-    await saveRecentFile({
-      id:'epp-'+Date.now()+'-'+Math.random().toString(36).slice(2),
-      name:handle.name, type:'epp', handle,
-      savedAt:Date.now(), w:CW, h:CH
-    });
+    await saveRecentFile(handle?{...recent,handle}:{...recent,blob},()=>blob);
     return true;
   }catch(err){
-    if(err.name!=='AbortError') console.warn('저장 실패:',err);
+    if(err.name!=='AbortError') alert('프로젝트를 저장할 수 없습니다: '+err.message);
     return false;
   }
 }
 
 async function saveImageWithPicker(fileName,mime='image/png',quality=1){
   if(marqueKeyboardMove||marqueKeyboardCommitPromise)await settleKeyboardMarque();
-  fileName=fileName||exportBaseName()+'.png';
-  if(!FS_SUPPORTED){
-    const ok=await exportCanvasImage(fileName,mime,quality);
-    if(ok)markSaved();
-    return ok;
-  } // 폴백: 기존 다운로드/공유 방식
+  const suggestedName=fileName||exportBaseName()+'.png';
   try{
-    const suggestedName=fileName;
-    const ext=fileName.split('.').pop().toLowerCase();
-    const description=mime==='image/png'?'PNG 이미지':mime==='image/jpeg'?'JPEG 이미지':'WebP 이미지';
-    const handle=await window.showSaveFilePicker({
-      suggestedName,
-      types:[{description,accept:{[mime]:['.'+ext]}}]
-    });
-    const blob=await new Promise(resolve=>flatten().toBlob(resolve,mime,quality));
+    let handle;
+    if(typeof window.showSaveFilePicker==='function'){
+      const ext=suggestedName.split('.').pop().toLowerCase();
+      const description=mime==='image/png'?'PNG 이미지':mime==='image/jpeg'?'JPEG 이미지':'WebP 이미지';
+      try{
+        handle=await window.showSaveFilePicker({
+          suggestedName,
+          types:[{description,accept:{[mime]:['.'+ext]}}]
+        });
+      }catch(err){
+        if(!pickerUnavailable(err)) throw err;
+      }
+    }
+    if(!handle){
+      if(!await exportCanvasImage(suggestedName,mime,quality)) return null;
+      markSaved();
+      return suggestedName;
+    }
+    const canvas=flatten();
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,quality));
+    if(!blob) throw new Error('이미지 변환에 실패했습니다.');
     const writable=await handle.createWritable();
     await writable.write(blob);
     await writable.close();
     markSaved();
-
-    await saveRecentFile({
-      id:'img-'+Date.now()+'-'+Math.random().toString(36).slice(2),
-      name:handle.name, type:'image', handle,
-      savedAt:Date.now(), w:CW, h:CH
-    });
-    return true;
+    await saveRecentFile({name:handle.name,type:'image',handle,w:canvas.width,h:canvas.height},()=>blob);
+    return handle.name;
   }catch(err){
-    if(err.name!=='AbortError') console.warn('저장 실패:',err);
-    return false;
+    if(err.name!=='AbortError') alert('이미지를 저장할 수 없습니다: '+err.message);
+    return null;
   }
 }
 
-// 파일 열기: File System Access API 지원 시 핸들을 최근 목록에 저장한다.
+function openFileFromInput(event){
+  const input=event.target;
+  const file=input.files[0];
+  input.value='';
+  if(file) openDocumentFile(file);
+}
+
+function openDocumentFile(file,handle){
+  const isEPP=file.name.toLowerCase().endsWith('.epp');
+  const load=isEPP?loadEPP:loadImageFile;
+  const doOpen=()=>load(file,(w,h)=>{
+    saveRecentFile({name:file.name,type:isEPP?'epp':'image',handle,w,h},async()=>{
+      return new Blob([await file.arrayBuffer()],{type:file.type});
+    });
+  });
+  if(isDirty) showSaveConfirm('현재 작업이 저장되지 않았습니다.',doOpen);
+  else doOpen();
+}
+
 async function openFileWithPicker(){
-  if(!FS_SUPPORTED){ document.getElementById('openInput').click(); return; }
+  if(typeof window.showOpenFilePicker!=='function'){
+    document.getElementById('openInput').click();
+    return;
+  }
+  let handle;
   try{
-    const [handle]=await window.showOpenFilePicker({
-      multiple:false,
+    [handle]=await window.showOpenFilePicker({
       types:[{description:'Easy Paint Pad 프로젝트 및 이미지',accept:{
         'application/json':['.epp'],
         'image/png':['.png'],
@@ -6101,24 +6102,22 @@ async function openFileWithPicker(){
         'image/gif':['.gif'],
         'image/webp':['.webp'],
         'image/bmp':['.bmp'],
-        'image/svg+xml':['.svg']
+        'image/svg+xml':['.svg'],
+        'image/avif':['.avif'],
+        'image/apng':['.apng'],
+        'image/vnd.microsoft.icon':['.ico']
       }}]
     });
-    if(!handle)return;
-    const file=await handle.getFile();
-    const isEPP=file.name.toLowerCase().endsWith('.epp');
-    const doOpen=()=>{
-      if(isEPP)loadEPP(file); else loadImageFile(file);
-      saveRecentFile({
-        id:(isEPP?'epp-':'img-')+Date.now()+'-'+Math.random().toString(36).slice(2),
-        name:handle.name,type:isEPP?'epp':'image',handle,
-        savedAt:Date.now(),w:CW,h:CH
-      });
-    };
-    if(isDirty)showSaveConfirm('현재 작업이 저장되지 않았습니다.',doOpen);
-    else doOpen();
   }catch(err){
-    if(err.name!=='AbortError') console.warn('파일 열기 실패:',err);
+    if(pickerUnavailable(err)) document.getElementById('openInput').click();
+    else if(err.name!=='AbortError') alert('파일 선택기를 열 수 없습니다: '+err.message);
+    return;
+  }
+  if(!handle) return;
+  try{
+    openDocumentFile(await handle.getFile(),handle);
+  }catch(err){
+    alert('파일을 읽을 수 없습니다: '+err.message);
   }
 }
 
@@ -6143,25 +6142,28 @@ function buildEPPJson(projectTitle=projectFileName||curFile||'untitled'){
   return JSON.stringify(project);
 }
 
-// ── 최근 파일에서 다시 열기 (핸들로 직접 읽기, 권한 재확인 포함)
+// ── 최근 파일에서 다시 열기
 async function openRecentFileEntry(entry){
   try{
-    // 권한 확인 (이미 허용했으면 통과, 아니면 재요청)
-    const perm=await entry.handle.queryPermission({mode:'read'});
-    if(perm!=='granted'){
-      const req=await entry.handle.requestPermission({mode:'read'});
-      if(req!=='granted'){
+    let file;
+    if(entry.handle){
+      const opts={mode:'read'};
+      const perm=await entry.handle.queryPermission(opts);
+      if(perm!=='granted'&&await entry.handle.requestPermission(opts)!=='granted'){
         alert('파일 접근 권한이 거부되었습니다.');
         return;
       }
+      file=await entry.handle.getFile();
+    }else{
+      file=new File([entry.blob],entry.name,{type:entry.blob.type});
     }
-    const file=await entry.handle.getFile();
-    if(entry.type==='epp'){
-      loadEPP(file);
-    } else {
-      loadImageFile(file);
-    }
-    closeRecentFiles();
+    const load=entry.type==='epp'?loadEPP:loadImageFile;
+    load(file,(w,h)=>{
+      closeRecentFiles();
+      saveRecentFile({...entry,w,h},async()=>{
+        return new Blob([await file.arrayBuffer()],{type:file.type});
+      });
+    });
   }catch(err){
     if(err.name==='NotFoundError'){
       alert('파일을 찾을 수 없습니다. 이동되었거나 삭제되었을 수 있습니다.');
@@ -6180,28 +6182,40 @@ function closeRecentFiles(){
 }
 async function clearRecentFiles(){
   if(!confirm('최근 작업 파일 목록을 모두 삭제할까요? (실제 파일은 삭제되지 않습니다)')) return;
-  await clearAllRecentFiles();
-  renderRecentFilesList();
+  try{
+    await writeRecentFiles(store=>store.clear());
+    recentWriteFailed=false;
+    renderRecentFilesList();
+  }catch(err){
+    alert('최근 파일 목록을 삭제할 수 없습니다: '+err.message);
+  }
 }
 
+let recentRenderId=0;
 async function renderRecentFilesList(){
+  const renderId=++recentRenderId;
   const container=document.getElementById('recentFilesList');
-  container.innerHTML='';
-
-  if(!FS_SUPPORTED){
-    const empty=document.createElement('div');
-    empty.className='recent-file-empty';
-    empty.textContent='이 브라우저는 최근 파일 기능을 지원하지 않습니다.\n(Chrome 또는 Edge 브라우저에서 사용 가능)';
-    container.appendChild(empty);
-    return;
+  function showMessage(message){
+    const note=document.createElement('div');
+    note.className='recent-file-empty';
+    note.textContent=message;
+    container.appendChild(note);
   }
 
-  const list=await getRecentFiles();
+  let list;
+  try{
+    list=await getRecentFiles();
+  }catch(err){
+    if(renderId!==recentRenderId) return;
+    container.replaceChildren();
+    showMessage('브라우저 저장소에서 최근 파일 목록을 불러올 수 없습니다.');
+    return;
+  }
+  if(renderId!==recentRenderId) return;
+  container.replaceChildren();
+  if(recentWriteFailed) showMessage('브라우저 저장소에 최근 파일을 기록하지 못했습니다.');
   if(!list.length){
-    const empty=document.createElement('div');
-    empty.className='recent-file-empty';
-    empty.textContent='최근 저장한 파일이 없습니다.';
-    container.appendChild(empty);
+    if(!recentWriteFailed) showMessage('최근에 열거나 저장한 파일이 없습니다.');
     return;
   }
 
@@ -6223,7 +6237,8 @@ async function renderRecentFilesList(){
     const dt=new Date(entry.savedAt);
     const dtStr=`${dt.getFullYear()}.${String(dt.getMonth()+1).padStart(2,'0')}.${String(dt.getDate()).padStart(2,'0')} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
     const typeLabel=entry.type==='epp'?'EPP 프로젝트':'이미지';
-    metaDiv.textContent=`${typeLabel} · ${entry.w}×${entry.h} · ${dtStr}`;
+    const sourceLabel=entry.blob?' · 브라우저 사본':'';
+    metaDiv.textContent=`${typeLabel} · ${entry.w}×${entry.h} · ${dtStr}${sourceLabel}`;
     info.appendChild(nameDiv);info.appendChild(metaDiv);
 
     const delBtn=document.createElement('button');
@@ -6232,8 +6247,12 @@ async function renderRecentFilesList(){
     delBtn.title='목록에서 제거';
     delBtn.onclick=async(e)=>{
       e.stopPropagation();
-      await removeRecentFile(entry.id);
-      renderRecentFilesList();
+      try{
+        await writeRecentFiles(store=>store.delete(entry.id));
+        renderRecentFilesList();
+      }catch(err){
+        alert('최근 파일을 목록에서 제거할 수 없습니다: '+err.message);
+      }
     };
 
     item.appendChild(icon);item.appendChild(info);item.appendChild(delBtn);
