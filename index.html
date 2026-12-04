@@ -721,7 +721,7 @@ input[type=range].qslider::-webkit-slider-thumb{-webkit-appearance:none;width:14
       <img src="./icon-128.png" width="80" height="80" style="border-radius:20px;box-shadow:0 4px 16px rgba(0,0,0,.2)" onerror="this.style.display='none'">
       <div>
         <div style="font-size:20px;font-weight:700;color:var(--text)">Easy Paint Pad</div>
-        <div style="font-size:12px;color:var(--muted);margin-top:4px">버전 2.1.27 · HTML5 Canvas 기반</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">버전 2.1.28 · HTML5 Canvas 기반</div>
       </div>
       <div style="font-size:12px;color:var(--muted);line-height:1.8;text-align:left;background:var(--ribbon);border-radius:8px;padding:12px 16px;width:100%;box-sizing:border-box">
         브라우저에서 바로 사용하는 그림판 앱입니다.<br>
@@ -744,14 +744,14 @@ input[type=range].qslider::-webkit-slider-thumb{-webkit-appearance:none;width:14
 <!-- 사용설명서 모달 -->
 <div class="modal-overlay hidden" id="guideModal">
   <div class="modal" style="width:760px;max-width:96vw">
-    <div class="modal-head">📖 Easy Paint Pad 2.1.27 사용설명서
+    <div class="modal-head">📖 Easy Paint Pad 2.1.28 사용설명서
       <button class="modal-xbtn" onclick="document.getElementById('guideModal').classList.add('hidden')">✕</button>
     </div>
     <div class="modal-body" style="padding:0;max-height:74vh;overflow-y:auto;gap:0">
       <div style="padding:16px 20px;font-size:12px;line-height:1.85;color:var(--text)">
 
         <div style="padding:10px 12px;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;background:var(--ribbon);font-size:11px;color:var(--muted)">
-          <b style="color:var(--text)">Easy Paint Pad 2.1.27</b>은 그림 편집과 악보 보조 작업을 위한 브라우저 기반 편집기입니다.<br>
+          <b style="color:var(--text)">Easy Paint Pad 2.1.28</b>은 그림 편집과 악보 보조 작업을 위한 브라우저 기반 편집기입니다.<br>
           이미지·텍스트·도형·오선을 객체로 배치하고, 레이어별로 관리한 뒤 EPP 프로젝트나 이미지/PDF로 저장할 수 있습니다.
         </div>
 
@@ -1429,11 +1429,8 @@ function makeTieSvg(direction,size,color){
   const stroke=Math.max(2,Math.round(size*0.12));
   const y1=direction==='up'?h-stroke*1.2:stroke*1.2;
   const cy=direction==='up'?stroke*0.9:h-stroke*0.9;
-  const y2=direction==='up'?h-stroke*2.4:stroke*2.4;
-  const cy2=direction==='up'?stroke*2.2:h-stroke*2.2;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
     <path d="M ${stroke} ${y1} Q ${w/2} ${cy} ${w-stroke} ${y1}" fill="none" stroke="${escXml(color)}" stroke-width="${stroke}" stroke-linecap="round"/>
-    <path d="M ${stroke} ${y2} Q ${w/2} ${cy2} ${w-stroke} ${y2}" fill="none" stroke="${escXml(color)}" stroke-width="${Math.max(1,stroke*0.72)}" stroke-linecap="round" opacity="0.95"/>
   </svg>`;
   return {dataUrl:svgDataUrl(svg),w,h};
 }
